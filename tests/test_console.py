@@ -11,7 +11,8 @@ def test_console_is_read_only_and_talks_only_to_platform_api():
     js = (REPO / "app.js").read_text(encoding="utf-8")
     assert 'id="rows"' in html and "Durdur" not in html  # rows are rendered from data
     assert 'src="app.js"' in html
-    assert "/v1/tasks" in js and "/cancel" in js
+    assert 'id="newtask"' in html and 'id="fleet"' in html and 'id="trace-rows"' in html
+    assert "/v1/tasks" in js and "/cancel" in js and "/approve" in js and "/deny" in js and "/trace" in js
     assert "innerHTML" not in js  # textContent only, like docket's UI rule
     assert "textContent" in js
     assert "8401" in js  # default platform-api address

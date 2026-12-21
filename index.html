@@ -15,10 +15,18 @@
     <form id="conn" autocomplete="off">
       <label>Platform API <input id="api" type="url" value="http://127.0.0.1:8401"></label>
       <label>Token <input id="token" type="password" placeholder="opsiyonel"></label>
+      <label>Onaylayan <input id="approver" type="text" placeholder="adınız" value="console-user"></label>
       <button type="submit">Bağlan</button>
+    </form>
+    <form id="newtask" autocomplete="off">
+      <label>Agent <input id="t-agent" type="text" value="claim-triage"></label>
+      <label>İstek <input id="t-input" type="text" placeholder="Kartımın ekstre borcu ne kadar?"></label>
+      <button type="submit">Çalıştır</button>
+      <span id="t-msg" role="status"></span>
     </form>
     <div class="bar">
       <button id="refresh" type="button">Yenile</button>
+      <span id="fleet"></span>
       <span id="msg" role="status"></span>
     </div>
     <table>
@@ -34,6 +42,17 @@
         <dt>Hata</dt><dd id="d-error"></dd>
         <dt>Onay</dt><dd id="d-approval"></dd>
       </dl>
+      <div id="approval-box" hidden>
+        <button id="approve" type="button">Onayla</button>
+        <button id="deny" class="danger" type="button">Reddet</button>
+        <span id="approval-msg" role="status"></span>
+      </div>
+      <h3>Trace</h3>
+      <table>
+        <thead><tr><th>Adım</th><th>Tür</th><th>Süre</th><th>Durum</th></tr></thead>
+        <tbody id="trace-rows"></tbody>
+      </table>
+      <p id="trace-msg"></p>
     </section>
   </main>
   <script src="app.js"></script>
