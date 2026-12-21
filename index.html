@@ -35,6 +35,31 @@
       </thead>
       <tbody id="rows"></tbody>
     </table>
+    <section id="authoring">
+      <h2>Agent Düzenle</h2>
+      <div class="bar">
+        <label>Agent <input id="e-agent" type="text" value="claim-triage"></label>
+        <button id="e-load" type="button">Yükle</button>
+        <span id="e-meta" role="status"></span>
+      </div>
+      <div class="editor">
+        <label>Prompt <textarea id="e-prompt" rows="9"></textarea></label>
+        <div class="editor-side">
+          <label>Skill <select id="e-skill"></select></label>
+          <label>Skill içeriği <textarea id="e-skill-body" rows="7"></textarea></label>
+        </div>
+      </div>
+      <div class="bar">
+        <label>Branch <input id="e-branch" type="text" value="feat/agent-update"></label>
+        <label>Başlık <input id="e-title" type="text" value="Agent güncellemesi"></label>
+        <button id="e-save" type="button">Taslak Kaydet</button>
+        <button id="e-propose" type="button">PR / Propose</button>
+        <button id="e-eval" type="button">Eval Çalıştır</button>
+        <button id="e-publish" type="button">Yayınla</button>
+      </div>
+      <p id="e-msg" role="status"></p>
+      <p id="e-eval-result" role="status"></p>
+    </section>
     <section id="detail" hidden>
       <h2>Çalışma <span id="d-id"></span></h2>
       <dl>

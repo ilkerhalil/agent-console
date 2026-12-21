@@ -15,4 +15,13 @@ table { border-collapse:collapse; width:100%; }
 th, td { text-align:start; padding:9px 8px 9px 0; border-bottom:1px solid var(--line); vertical-align:top; }
 td.status { font-weight:700; }
 #detail { margin-top:20px; background:var(--plane); padding:16px; border-radius:8px; }
+#authoring { margin:20px 0; padding:16px; border:1px solid var(--line); border-radius:8px; background:#fafbff; }
+#authoring h2 { margin:0 0 12px; }
+.editor { display:grid; grid-template-columns:1.4fr 1fr; gap:14px; margin-bottom:12px; }
+.editor-side { display:flex; flex-direction:column; gap:10px; }
+textarea, select { padding:7px 8px; border:1.5px solid var(--line); border-radius:6px; font:inherit; width:100%; }
+textarea { resize:vertical; }
+#e-prompt, #e-skill-body { min-height:150px; font-family:ui-monospace, monospace; font-size:13px; }
+#e-msg, #e-eval-result { white-space:pre-wrap; }
+@media (max-width: 800px) { .editor { grid-template-columns:1fr; } }
 dt { font-weight:700; margin-top:8px; } dd { margin:0; white-space:pre-wrap; }

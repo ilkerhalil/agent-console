@@ -7,6 +7,8 @@
     token: params.get("token") || sessionStorage.getItem("agentConsole.token") || "",
     approver: localStorage.getItem("agentConsole.approver") || "console-user",
     tasks: [],
+    pkg: null,
+    evalResult: null,
   };
   let selectedTask = null;
   const TERMINAL = new Set(["tamamlandi", "basarisiz", "durduruldu", "iptal_edildi", "reddedildi", "onay_bekliyor"]);
@@ -29,6 +31,153 @@
 
   function setMsg(text) {
     $("msg").textContent = text;
+  }
+
+  function setAuthoringBusy(busy) {
+    for (const id of ["e-load", "e-save", "e-propose", "e-eval", "e-publish"]) {
+      $(id).disabled = busy;
+    }
+  }
+
+  function authoringAgent() {
+    return $("e-agent").value.trim();
+  }
+
+  function authoringUrl(suffix) {
+    return "/v1/agents/" + encodeURIComponent(authoringAgent()) + suffix;
+  }
+
+  function currentSkillBody(name) {
+    if (!state.pkg) return "";
+    const skill = (state.pkg.skills || []).find((s) => s.name === name);
+    return skill ? skill.body : "";
+  }
+
+  async function loadPackage() {
+    const agent = authoringAgent();
+    if (!agent) { $("e-msg").textContent = "Agent adı gerekli"; return; }
+    setAuthoringBusy(true);
+    try {
+      const pkg = await api(authoringUrl("/package"));
+      state.pkg = pkg;
+      state.evalResult = null;
+      $("e-prompt").value = pkg.prompt || "";
+      const select = $("e-skill");
+      select.replaceChildren();
+      for (const skill of pkg.skills || []) {
+        const option = document.createElement("option");
+        option.value = skill.name;
+        option.textContent = skill.name + " @" + skill.version;
+        select.appendChild(option);
+      }
+      $("e-skill-body").value = (pkg.skills && pkg.skills[0]) ? pkg.skills[0].body : "";
+      $("e-meta").textContent = pkg.agent + "@" + pkg.version + " · " + String(pkg.package_digest).slice(0, 19) + "…";
+      $("e-eval-result").textContent = "";
+      $("e-msg").textContent = "Paket yüklendi.";
+    } catch (err) {
+      $("e-msg").textContent = "Paket yüklenemedi: " + err.message;
+    } finally {
+      setAuthoringBusy(false);
+    }
+  }
+
+  async function saveDraft() {
+    if (!state.pkg) { $("e-msg").textContent = "Önce paketi yükleyin."; return; }
+    setAuthoringBusy(true);
+    $("e-msg").textContent = "Taslak kaydediliyor…";
+    try {
+      const saved = await api(authoringUrl("/draft"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: $("e-prompt").value,
+          skill_name: $("e-skill").value,
+          skill_content: $("e-skill-body").value,
+          expected_digest: state.pkg.package_digest,
+        }),
+      });
+      state.pkg.package_digest = saved.package_digest;
+      state.pkg.evals_digest = saved.evals_digest;
+      state.pkg.prompt = $("e-prompt").value;
+      const selected = (state.pkg.skills || []).find((s) => s.name === $("e-skill").value);
+      if (selected) selected.body = $("e-skill-body").value;
+      state.evalResult = null;
+      $("e-meta").textContent = state.pkg.agent + "@" + state.pkg.version + " · " + String(saved.package_digest).slice(0, 19) + "…";
+      $("e-eval-result").textContent = "";
+      $("e-msg").textContent = "Taslak kaydedildi: " + (saved.changed || []).join(", ") + " · eval gerekli";
+    } catch (err) {
+      $("e-msg").textContent = "Taslak hatası: " + err.message;
+    } finally {
+      setAuthoringBusy(false);
+    }
+  }
+
+  async function proposeDraft() {
+    if (!state.pkg) { $("e-msg").textContent = "Önce paketi yükleyin."; return; }
+    const branch = $("e-branch").value.trim(), title = $("e-title").value.trim();
+    if (!branch || !title) { $("e-msg").textContent = "Branch ve başlık gerekli"; return; }
+    setAuthoringBusy(true);
+    $("e-msg").textContent = "Commit/PR hazırlanıyor…";
+    try {
+      const res = await api(authoringUrl("/propose"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ branch, title, expected_digest: state.pkg.package_digest }),
+      });
+      $("e-msg").textContent = "Commit " + res.commit.slice(0, 10) + " · " + res.branch
+        + (res.pr ? " · PR #" + res.pr.number + " " + res.pr.url : " · PR yok (lokal branch)");
+    } catch (err) {
+      $("e-msg").textContent = "Propose hatası: " + err.message;
+    } finally {
+      setAuthoringBusy(false);
+    }
+  }
+
+  async function runEval() {
+    if (!state.pkg) { $("e-msg").textContent = "Önce paketi yükleyin."; return; }
+    setAuthoringBusy(true);
+    $("e-msg").textContent = "Eval çalışıyor…";
+    $("e-eval-result").textContent = "";
+    try {
+      const out = await api(authoringUrl("/eval"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      state.evalResult = out.eval_result;
+      const rate = Math.round(Number(out.eval_result.success_rate || 0) * 1000) / 10;
+      $("e-eval-result").textContent = "Eval: " + out.eval_result.total_cases + " vaka · başarı %"
+        + rate + " · digest " + String(out.package_digest).slice(0, 19) + "…";
+      $("e-msg").textContent = "Eval tamamlandı." + (rate < 100 ? " Başarı oranı %100 değil; publish reddedilebilir." : "");
+    } catch (err) {
+      $("e-msg").textContent = "Eval hatası: " + err.message;
+    } finally {
+      setAuthoringBusy(false);
+    }
+  }
+
+  async function publishAgent() {
+    if (!state.pkg) { $("e-msg").textContent = "Önce paketi yükleyin."; return; }
+    if (!state.evalResult) { $("e-msg").textContent = "Önce Eval çalıştırın."; return; }
+    if (state.evalResult.package_digest !== state.pkg.package_digest) {
+      $("e-msg").textContent = "Eval kanıtı güncel paketle uyuşmuyor; tekrar Eval çalıştırın.";
+      return;
+    }
+    setAuthoringBusy(true);
+    $("e-msg").textContent = "Yayınlanıyor…";
+    try {
+      const res = await api(authoringUrl("/publish"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eval_result: state.evalResult, promote: true, env: "pilot" }),
+      });
+      $("e-msg").textContent = "Yayınlandı: " + res.agent + "@" + res.version + " · durum " + res.state
+        + " · vaka " + res.eval_total_cases + " · başarı " + res.eval_success_rate;
+    } catch (err) {
+      $("e-msg").textContent = "Yayın hatası: " + err.message;
+    } finally {
+      setAuthoringBusy(false);
+    }
   }
 
   function render() {
@@ -177,11 +326,20 @@
   });
   $("approve").addEventListener("click", () => decide(true));
   $("deny").addEventListener("click", () => decide(false));
+  $("e-load").addEventListener("click", loadPackage);
+  $("e-save").addEventListener("click", saveDraft);
+  $("e-propose").addEventListener("click", proposeDraft);
+  $("e-eval").addEventListener("click", runEval);
+  $("e-publish").addEventListener("click", publishAgent);
+  $("e-skill").addEventListener("change", () => {
+    $("e-skill-body").value = currentSkillBody($("e-skill").value);
+  });
 
   $("api").value = state.api;
   $("approver").value = state.approver;
   if (params.get("token")) $("token").value = "";
   refresh();
+  loadPackage();
   setInterval(() => {
     if (document.visibilityState === "visible" && state.tasks.length >= 0) refresh();
   }, 5000);
