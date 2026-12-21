@@ -21,12 +21,14 @@
     <form id="newtask" autocomplete="off">
       <label>Agent <input id="t-agent" type="text" value="claim-triage"></label>
       <label>İstek <input id="t-input" type="text" placeholder="Kartımın ekstre borcu ne kadar?"></label>
+      <label>Oturum <input id="t-session" type="text" placeholder="opsiyonel: oturum-1"></label>
       <button type="submit">Çalıştır</button>
       <span id="t-msg" role="status"></span>
     </form>
     <form id="newflow" autocomplete="off">
       <label>Akış <select id="f-name"></select></label>
       <label>İstek <input id="f-input" type="text" placeholder="Kartımın ekstre borcu ne kadar?"></label>
+      <label>Oturum <input id="f-session" type="text" placeholder="opsiyonel"></label>
       <button type="submit">Akışı Çalıştır</button>
       <span id="f-msg" role="status"></span>
     </form>

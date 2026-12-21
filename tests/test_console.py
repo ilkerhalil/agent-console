@@ -17,6 +17,7 @@ def test_console_is_read_only_and_talks_only_to_platform_api():
     assert 'id="promotions"' in html and 'id="promotion-rows"' in html
     assert 'id="newflow"' in html and 'id="f-name"' in html and 'id="d-flow"' in html
     assert 'id="queue"' in html
+    assert 'id="t-session"' in html and 'id="f-session"' in html
     for endpoint in ["/package", "/draft", "/propose", "/eval", "/publish", "/promotions", "/v1/flows", "/v1/queue"]:
         assert endpoint in js
     assert "innerHTML" not in js  # textContent only, like docket's UI rule

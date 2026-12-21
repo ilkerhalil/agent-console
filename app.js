@@ -431,12 +431,14 @@
   $("newtask").addEventListener("submit", async (e) => {
     e.preventDefault();
     const agent = $("t-agent").value.trim(), text = $("t-input").value.trim();
+    const session = $("t-session").value.trim();
     if (!agent || !text) { $("t-msg").textContent = "Agent ve istek gerekli"; return; }
     try {
       const task = await api("/v1/tasks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ request_no: "ui-" + Date.now() + "-" + Math.floor(Math.random() * 1e6), agent, input: text }),
+        body: JSON.stringify({ request_no: "ui-" + Date.now() + "-" + Math.floor(Math.random() * 1e6), agent, input: text,
+          ...(session ? { session_id: session } : {}) }),
       });
       $("t-msg").textContent = "Başlatıldı: " + task.trace_id;
       $("t-input").value = "";
@@ -448,12 +450,14 @@
   $("newflow").addEventListener("submit", async (e) => {
     e.preventDefault();
     const flow = $("f-name").value, text = $("f-input").value.trim();
+    const session = $("f-session").value.trim();
     if (!flow || !text) { $("f-msg").textContent = "Akış ve istek gerekli"; return; }
     try {
       const task = await api("/v1/flows/" + encodeURIComponent(flow) + "/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ request_no: "ui-flow-" + Date.now() + "-" + Math.floor(Math.random() * 1e6), input: text }),
+        body: JSON.stringify({ request_no: "ui-flow-" + Date.now() + "-" + Math.floor(Math.random() * 1e6), input: text,
+          ...(session ? { session_id: session } : {}) }),
       });
       $("f-msg").textContent = "Akış başlatıldı: " + task.trace_id;
       $("f-input").value = "";
