@@ -305,7 +305,8 @@
       for (const flow of state.flows) {
         const option = document.createElement("option");
         option.value = flow.name;
-        option.textContent = flow.name + " (" + flow.steps.length + " adım)";
+        const taskCount = flow.steps.reduce((n, s) => n + (s.parallel ? s.parallel.length : 1), 0);
+        option.textContent = flow.name + " (" + taskCount + " adım)";
         select.appendChild(option);
       }
       if (previous && state.flows.some((f) => f.name === previous)) select.value = previous;
@@ -397,6 +398,10 @@
         const f = await api("/v1/fleet");
         $("fleet").textContent = "aktif " + f.active + " · toplam " + f.total_tasks + " · $" + Number(f.total_cost_usd || 0).toFixed(4);
       } catch (err) { $("fleet").textContent = ""; }
+      try {
+        const q = await api("/v1/queue");
+        $("queue").textContent = "kuyruk " + q.queued + " · çalışan " + q.active + "/" + q.concurrency;
+      } catch (err) { $("queue").textContent = ""; }
     } catch (err) {
       setMsg("Hata: " + err.message);
     }
