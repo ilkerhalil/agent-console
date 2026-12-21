@@ -24,6 +24,12 @@
       <button type="submit">Çalıştır</button>
       <span id="t-msg" role="status"></span>
     </form>
+    <form id="newflow" autocomplete="off">
+      <label>Akış <select id="f-name"></select></label>
+      <label>İstek <input id="f-input" type="text" placeholder="Kartımın ekstre borcu ne kadar?"></label>
+      <button type="submit">Akışı Çalıştır</button>
+      <span id="f-msg" role="status"></span>
+    </form>
     <div class="bar">
       <button id="refresh" type="button">Yenile</button>
       <span id="fleet"></span>
@@ -75,6 +81,7 @@
         <dt>Sonuç</dt><dd id="d-result"></dd>
         <dt>Hata</dt><dd id="d-error"></dd>
         <dt>Onay</dt><dd id="d-approval"></dd>
+        <dt>Akış</dt><dd id="d-flow"></dd>
       </dl>
       <div id="approval-box" hidden>
         <button id="approve" type="button">Onayla</button>

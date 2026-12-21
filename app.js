@@ -10,6 +10,7 @@
     pkg: null,
     evalResult: null,
     promotions: [],
+    flows: [],
   };
   let selectedTask = null;
   const TERMINAL = new Set(["tamamlandi", "basarisiz", "durduruldu", "iptal_edildi", "reddedildi", "onay_bekliyor"]);
@@ -286,9 +287,31 @@
     $("d-result").textContent = task.result || "—";
     $("d-error").textContent = task.error || "—";
     $("d-approval").textContent = task.approval ? JSON.stringify(task.approval) : "—";
+    $("d-flow").textContent = (task.flow_name
+      ? task.flow_name + " · " + (task.flow_steps || []).map((s) => s.id + ":" + s.status).join(" → ")
+      : "—");
     $("approval-box").hidden = task.status !== "onay_bekliyor";
     $("approval-msg").textContent = "";
     loadTrace(task.trace_id);
+  }
+
+  async function loadFlows() {
+    try {
+      const data = await api("/v1/flows");
+      state.flows = data.flows || [];
+      const select = $("f-name");
+      const previous = select.value;
+      select.replaceChildren();
+      for (const flow of state.flows) {
+        const option = document.createElement("option");
+        option.value = flow.name;
+        option.textContent = flow.name + " (" + flow.steps.length + " adım)";
+        select.appendChild(option);
+      }
+      if (previous && state.flows.some((f) => f.name === previous)) select.value = previous;
+    } catch (err) {
+      $("f-msg").textContent = "Akışlar alınamadı: " + err.message;
+    }
   }
 
   async function loadTrace(traceId) {
@@ -298,12 +321,14 @@
     try {
       const data = await api("/v1/tasks/" + encodeURIComponent(traceId) + "/trace");
       const spans = data.spans || [];
-      if (!spans.length) {
+      const children = data.children || [];
+      if (!spans.length && !children.length) {
         $("trace-msg").textContent = data.available === false ? "Trace henüz yok." : "Adım yok.";
         return;
       }
-      const t0 = Math.min(...spans.map((s) => Number(s.start_ns || 0)));
-      for (const s of spans) {
+      if (spans.length) {
+        const t0 = Math.min(...spans.map((s) => Number(s.start_ns || 0)));
+        for (const s of spans) {
         const tr = document.createElement("tr");
         const ms = Math.max(0, (Number(s.end_ns || 0) - Number(s.start_ns || 0)) / 1e6).toFixed(1) + " ms";
         const status = s.status || "";
@@ -315,9 +340,30 @@
           tr.appendChild(td);
         }
         tbody.appendChild(tr);
+        }
+        const total = Math.max(...spans.map((s) => Number(s.end_ns || 0))) - t0;
+        $("trace-msg").textContent = spans.length + " adım · " + (total / 1e6).toFixed(1) + " ms · $" + Number(data.cost_usd || 0).toFixed(4);
+      } else {
+        $("trace-msg").textContent = children.length + " alt adım";
       }
-      const total = Math.max(...spans.map((s) => Number(s.end_ns || 0))) - t0;
-      $("trace-msg").textContent = spans.length + " adım · " + (total / 1e6).toFixed(1) + " ms · $" + Number(data.cost_usd || 0).toFixed(4);
+      for (const child of children) {
+        const head = document.createElement("tr");
+        const headCell = document.createElement("td");
+        headCell.colSpan = 4;
+        headCell.textContent = "↳ adım " + child.agent + " · " + child.status + (child.flow_name ? " · " + child.flow_name : "");
+        head.appendChild(headCell);
+        tbody.appendChild(head);
+        for (const s of child.spans || []) {
+          const tr = document.createElement("tr");
+          const ms = Math.max(0, (Number(s.end_ns || 0) - Number(s.start_ns || 0)) / 1e6).toFixed(1) + " ms";
+          for (const value of [s.name, s.kind || "", ms, s.status || ""]) {
+            const td = document.createElement("td");
+            td.textContent = String(value ?? "");
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+      }
     } catch (err) {
       $("trace-msg").textContent = "Trace alınamadı: " + err.message;
     }
@@ -394,6 +440,23 @@
       $("t-msg").textContent = "Hata: " + err.message;
     }
   });
+  $("newflow").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const flow = $("f-name").value, text = $("f-input").value.trim();
+    if (!flow || !text) { $("f-msg").textContent = "Akış ve istek gerekli"; return; }
+    try {
+      const task = await api("/v1/flows/" + encodeURIComponent(flow) + "/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ request_no: "ui-flow-" + Date.now() + "-" + Math.floor(Math.random() * 1e6), input: text }),
+      });
+      $("f-msg").textContent = "Akış başlatıldı: " + task.trace_id;
+      $("f-input").value = "";
+      await refresh();
+    } catch (err) {
+      $("f-msg").textContent = "Hata: " + err.message;
+    }
+  });
   $("approve").addEventListener("click", () => decide(true));
   $("deny").addEventListener("click", () => decide(false));
   $("e-load").addEventListener("click", loadPackage);
@@ -411,6 +474,7 @@
   refresh();
   refreshPromotions();
   loadPackage();
+  loadFlows();
   setInterval(() => {
     if (document.visibilityState === "visible" && state.tasks.length >= 0) refresh();
   }, 5000);
