@@ -1,4 +1,4 @@
-# agent-console (stage 1)
+# agent-console
 
 Salt okunur çalışma listesi + durdur düğmesi; yalnız `platform-api` ile konuşur.
 
@@ -7,4 +7,4 @@ Salt okunur çalışma listesi + durdur düğmesi; yalnız `platform-api` ile ko
 - `GET /v1/tasks` listesi; `Detay` sonuç/onay/trace tablosu; terminal olmayan görevlerde `Durdur` → `POST /v1/tasks/{trace_id}/cancel`.
 - Onay bekleyen görevde `Onayla`/`Reddet` → `/approve` `/deny`; `Çalıştır` formu yeni görev başlatır; üstte filo satırı (`GET /v1/fleet`).
 - DOM'a yalnız `textContent`'le yazılır (`innerHTML` yok); 5 saniyede bir yenilenir.
-- Agent yazma editörü ve kurumsal onay sistemi bağlantısı sonraki aşamalar.
+- Agent yazma editörü (draft/propose/eval/publish için arayüz) ve kurumsal onay sistemi bağlantısı henüz yok; API uçları platform-api'de mevcut (bkz. `COVERAGE.md`).
