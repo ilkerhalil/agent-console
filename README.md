@@ -7,5 +7,6 @@ Salt okunur çalışma listesi + durdur düğmesi; yalnız `platform-api` ile ko
 - `GET /v1/tasks` listesi; `Detay` sonuç/onay/trace tablosu; terminal olmayan görevlerde `Durdur` → `POST /v1/tasks/{trace_id}/cancel`.
 - Onay bekleyen görevde `Onayla`/`Reddet` → `/approve` `/deny`; `Çalıştır` formu yeni görev başlatır; üstte filo satırı (`GET /v1/fleet`).
 - **Agent Düzenle** bölümü: paketi yükle (`GET /v1/agents/{agent}/package`), prompt/skill düzenle, `expected_digest` ile taslak kaydet (`/draft`), `PR / Propose` (`/propose`), `Eval Çalıştır` (`/eval`, imzalı kanıt) ve `Yayınla` (`/publish`; eval kanıtı güncel digest ile eşleşmezse engellenir).
+- **Yayın Onayları** bölümü: `GET /v1/promotions` listesi; bekleyen isteklerde `Onayla`/`Reddet` → `/v1/promotions/{id}/approve|reject`; onay docket yayınını başlatır. Authoring `Yayınla` önce `202 onay_bekliyor` döner, onay bu ekrandan verilir.
 - DOM'a yalnız `textContent`'le yazılır (`innerHTML` yok); 5 saniyede bir yenilenir.
-- Kurumsal onay sistemi bağlantısı henüz yok (bkz. `COVERAGE.md`).
+- Kurumsal banka onay sistemi bağlantısı henüz yok (iç yayın onayı bu ekranda; bkz. `COVERAGE.md`).

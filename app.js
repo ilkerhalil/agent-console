@@ -9,6 +9,7 @@
     tasks: [],
     pkg: null,
     evalResult: null,
+    promotions: [],
   };
   let selectedTask = null;
   const TERMINAL = new Set(["tamamlandi", "basarisiz", "durduruldu", "iptal_edildi", "reddedildi", "onay_bekliyor"]);
@@ -169,8 +170,15 @@
       const res = await api(authoringUrl("/publish"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eval_result: state.evalResult, promote: true, env: "pilot" }),
+        body: JSON.stringify({ eval_result: state.evalResult, promote: true, env: "pilot",
+                               requested_by: state.approver }),
       });
+      if (res.approval_required || res.status === "onay_bekliyor") {
+        $("e-msg").textContent = "Yayın onayı bekliyor: " + res.promotion_id
+          + " · aşağıdaki Yayın Onayları bölümünden onaylayın.";
+        await refreshPromotions();
+        return;
+      }
       $("e-msg").textContent = "Yayınlandı: " + res.agent + "@" + res.version + " · durum " + res.state
         + " · vaka " + res.eval_total_cases + " · başarı " + res.eval_success_rate;
     } catch (err) {
@@ -207,6 +215,67 @@
       }
       tr.appendChild(actions);
       tbody.appendChild(tr);
+    }
+  }
+
+  function renderPromotions() {
+    const tbody = $("promotion-rows");
+    tbody.replaceChildren();
+    for (const p of state.promotions) {
+      const tr = document.createElement("tr");
+      const rate = p.eval_success_rate == null ? "—" : Math.round(Number(p.eval_success_rate) * 1000) / 10 + "%";
+      for (const value of [p.agent, p.version, p.env, p.requested_by || "—", rate, p.status]) {
+        const td = document.createElement("td");
+        td.textContent = String(value ?? "");
+        if (value === p.status) td.className = "status";
+        tr.appendChild(td);
+      }
+      const actions = document.createElement("td");
+      if (p.status === "onay_bekliyor") {
+        const approve = document.createElement("button");
+        approve.type = "button";
+        approve.textContent = "Onayla";
+        approve.addEventListener("click", () => decidePromotion(p.promotion_id, true));
+        actions.appendChild(approve);
+        const reject = document.createElement("button");
+        reject.type = "button";
+        reject.className = "danger";
+        reject.textContent = "Reddet";
+        reject.addEventListener("click", () => decidePromotion(p.promotion_id, false));
+        actions.appendChild(reject);
+      }
+      tr.appendChild(actions);
+      tbody.appendChild(tr);
+    }
+  }
+
+  async function refreshPromotions() {
+    try {
+      const data = await api("/v1/promotions?limit=50");
+      state.promotions = data.promotions || [];
+      renderPromotions();
+    } catch (err) {
+      $("promotion-msg").textContent = "Yayın onayları alınamadı: " + err.message;
+    }
+  }
+
+  async function decidePromotion(promotionId, approve) {
+    const endpoint = approve ? "/approve" : "/reject";
+    const body = approve ? { approver: state.approver } : { approver: state.approver, reason: "console" };
+    $("promotion-msg").textContent = approve ? "Onaylanıyor…" : "Reddediliyor…";
+    try {
+      const res = await api("/v1/promotions/" + encodeURIComponent(promotionId) + endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      $("promotion-msg").textContent = approve
+        ? "Yayınlandı: " + res.agent + "@" + res.version + " · " + res.state
+        : "Reddedildi: " + res.promotion_id;
+      await refreshPromotions();
+    } catch (err) {
+      $("promotion-msg").textContent = "Hata: " + err.message;
+      await refreshPromotions();
     }
   }
 
@@ -277,6 +346,7 @@
       state.tasks = data.tasks || [];
       render();
       setMsg(state.tasks.length + " çalışma");
+      await refreshPromotions();
       try {
         const f = await api("/v1/fleet");
         $("fleet").textContent = "aktif " + f.active + " · toplam " + f.total_tasks + " · $" + Number(f.total_cost_usd || 0).toFixed(4);
@@ -339,6 +409,7 @@
   $("approver").value = state.approver;
   if (params.get("token")) $("token").value = "";
   refresh();
+  refreshPromotions();
   loadPackage();
   setInterval(() => {
     if (document.visibilityState === "visible" && state.tasks.length >= 0) refresh();
