@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Console</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Agent Console</h1>
+    <p>Yönetim ekranı: çalışmaları izle, durdur. Yalnız platform-api ile konuşur.</p>
+  </header>
+  <main>
+    <form id="conn" autocomplete="off">
+      <label>Platform API <input id="api" type="url" value="http://127.0.0.1:8401"></label>
+      <label>Token <input id="token" type="password" placeholder="opsiyonel"></label>
+      <button type="submit">Bağlan</button>
+    </form>
+    <div class="bar">
+      <button id="refresh" type="button">Yenile</button>
+      <span id="msg" role="status"></span>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Takip</th><th>Agent</th><th>Sürüm</th><th>Durum</th><th>İstek</th><th>Maliyet</th><th></th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <section id="detail" hidden>
+      <h2>Çalışma <span id="d-id"></span></h2>
+      <dl>
+        <dt>Sonuç</dt><dd id="d-result"></dd>
+        <dt>Hata</dt><dd id="d-error"></dd>
+        <dt>Onay</dt><dd id="d-approval"></dd>
+      </dl>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

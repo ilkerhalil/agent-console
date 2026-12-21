@@ -1,0 +1,18 @@
+from __future__ import annotations
+
+import py_compile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def test_console_is_read_only_and_talks_only_to_platform_api():
+    html = (REPO / "index.html").read_text(encoding="utf-8")
+    js = (REPO / "app.js").read_text(encoding="utf-8")
+    assert 'id="rows"' in html and "Durdur" not in html  # rows are rendered from data
+    assert 'src="app.js"' in html
+    assert "/v1/tasks" in js and "/cancel" in js
+    assert "innerHTML" not in js  # textContent only, like docket's UI rule
+    assert "textContent" in js
+    assert "8401" in js  # default platform-api address
+    py_compile.compile(str(REPO / "serve.py"), doraise=True)
