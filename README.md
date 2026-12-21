@@ -1,6 +1,6 @@
 # agent-console
 
-Salt okunur çalışma listesi + durdur düğmesi; yalnız `platform-api` ile konuşur.
+Yönetim konsolu: çalışmaları izle, görev/akış başlat, durdur, onayla; yalnız `platform-api` ile konuşur.
 
 - `.venv/bin/python agent-console/serve.py --port 8400`
 - Aç: `http://127.0.0.1:8400/?api=http://127.0.0.1:8401` (token platform-api'de ayarlıysa forma gir).
@@ -11,3 +11,4 @@ Salt okunur çalışma listesi + durdur düğmesi; yalnız `platform-api` ile ko
 - **Yayın Onayları** bölümü: `GET /v1/promotions` listesi; bekleyen isteklerde `Onayla`/`Reddet` → `/v1/promotions/{id}/approve|reject`; onay docket yayınını başlatır. Authoring `Yayınla` önce `202 onay_bekliyor` döner, onay bu ekrandan verilir.
 - DOM'a yalnız `textContent`'le yazılır (`innerHTML` yok); 5 saniyede bir yenilenir.
 - Kurumsal banka onay sistemi bağlantısı henüz yok (iç yayın onayı bu ekranda; bkz. `COVERAGE.md`).
+- Test: kök workspace'te `.venv/bin/pytest agent-console/tests -q` (1 test).
