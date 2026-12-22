@@ -1,7 +1,0 @@
-Metadata-Version: 2.4
-Name: agent-console
-Version: 0.1.0
-Summary: Agent platform stage 1: read-only console (static files, no build step)
-Requires-Python: >=3.11
-Provides-Extra: dev
-Requires-Dist: pytest>=8; extra == "dev"

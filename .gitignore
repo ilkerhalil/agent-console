@@ -1,4 +1,7 @@
-__pycache__/
-*.pyc
-*.db
+node_modules/
+dist/
+dist-server/
+test-results/
+e2e/.tmp/
 .env
+*.pem

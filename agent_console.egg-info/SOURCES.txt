@@ -1,8 +1,0 @@
-README.md
-pyproject.toml
-agent_console.egg-info/PKG-INFO
-agent_console.egg-info/SOURCES.txt
-agent_console.egg-info/dependency_links.txt
-agent_console.egg-info/requires.txt
-agent_console.egg-info/top_level.txt
-tests/test_console.py
