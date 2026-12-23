@@ -55,7 +55,7 @@ docker run --env-file <file> -p 8480:8480 agent-console
 | `OIDC_CLIENT_SECRET` | only for a confidential client |
 | `OIDC_SCOPES` | default `openid profile offline_access` |
 | `OIDC_ALLOW_HTTP` | `true` allows an http issuer, for local development only |
-| `LANGFUSE_TRACE_URL` | optional, for example `https://host/project/<id>/traces/{trace_id}` |
+| `TRACE_URL` | optional link to a trace, with `{trace_id}` in it; for Kibana see platform-ops `deploy/elastic/README.md` |
 | `PORT` | default 8480 |
 
 The access token must be what platform-api accepts: its audience and the `tenant` and `roles`

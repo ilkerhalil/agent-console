@@ -38,7 +38,7 @@ beforeAll(async () => {
     OIDC_ISSUER: idp.issuer,
     OIDC_CLIENT_ID: "agent-console",
     OIDC_ALLOW_HTTP: "true",
-    LANGFUSE_TRACE_URL: "https://langfuse.test/trace/{trace_id}",
+    TRACE_URL: "https://traces.test/trace/{trace_id}",
   });
   app = createApp(config, dist);
   await new Promise<void>((done) => app.listen(appPort, done));
@@ -81,7 +81,7 @@ describe("login", () => {
     expect(session).not.toContain("eyJ");
     expect(JSON.parse(session)).toEqual({
       user: { sub: "deniz.gelistiren", tenant: "acme", roles: ["developer"] },
-      traceUrl: "https://langfuse.test/trace/{trace_id}",
+      traceUrl: "https://traces.test/trace/{trace_id}",
     });
   });
 

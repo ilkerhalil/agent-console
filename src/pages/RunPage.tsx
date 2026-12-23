@@ -74,7 +74,7 @@ function Facts({ run }: { run: Run }) {
               target="_blank"
               rel="noreferrer noopener"
             >
-              Langfuse'da aç
+              Trace'i aç
             </a>
           </dd>
         </>

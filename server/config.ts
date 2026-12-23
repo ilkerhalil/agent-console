@@ -22,9 +22,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   if (issuer.protocol !== "https:" && !allowHttpIssuer) {
     throw new Error("OIDC_ISSUER must be https (OIDC_ALLOW_HTTP=true for local development)");
   }
-  const traceUrlTemplate = env.LANGFUSE_TRACE_URL || null;
+  const traceUrlTemplate = env.TRACE_URL || null;
   if (traceUrlTemplate && !/^https?:\/\/.*\{trace_id\}/.test(traceUrlTemplate)) {
-    throw new Error("LANGFUSE_TRACE_URL must be an http(s) URL containing {trace_id}");
+    throw new Error("TRACE_URL must be an http(s) URL containing {trace_id}");
   }
   return {
     port: Number(env.PORT ?? 8480),

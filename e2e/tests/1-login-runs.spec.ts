@@ -78,11 +78,11 @@ test("list and detail: filters, live steps, refusal reason, expiry and restart",
   await expect(rows).toHaveCount(3, { timeout: 30_000 });
   await shot(page, "04-run-live");
 
-  const link = page.getByRole("link", { name: "Langfuse'da aç" });
+  const link = page.getByRole("link", { name: "Trace'i aç" });
   const run = await (await api("deniz.gelistiren", `/v1/runs/${runId}`)).json();
   await expect(link).toHaveAttribute(
     "href",
-    `https://langfuse.example.test/trace/${run.trace_id}`,
+    `https://traces.example.test/trace/${run.trace_id}`,
   );
 
   await box.result({

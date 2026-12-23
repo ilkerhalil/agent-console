@@ -78,7 +78,7 @@ run api 384m "${API_ENV[@]}" agent-console-e2e-platform-api
 run worker 256m "${API_ENV[@]}" agent-console-e2e-platform-api python -m platform_api.worker
 run console 128m -e PUBLIC_URL=http://console:8480 -e PLATFORM_API_URL=http://api:8401 \
   -e OIDC_ISSUER=http://fakes:9000 -e OIDC_CLIENT_ID=agent-console -e OIDC_ALLOW_HTTP=true \
-  -e 'LANGFUSE_TRACE_URL=https://langfuse.example.test/trace/{trace_id}' agent-console
+  -e 'TRACE_URL=https://traces.example.test/trace/{trace_id}' agent-console
 
 # A test asks for an API restart by creating e2e/.tmp/restart-api.
 run playwright 1g --shm-size 256m --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work:ro" -v "$TMP:/work/e2e/.tmp" \
