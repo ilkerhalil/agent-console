@@ -1589,6 +1589,13 @@ export interface components {
         TestCaseIn: {
             case: components["schemas"]["Case"];
             /**
+             * Checks
+             * @default []
+             */
+            checks: {
+                [key: string]: unknown;
+            }[];
+            /**
              * Invented Data
              * @default false
              */

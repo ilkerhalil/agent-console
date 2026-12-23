@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import {
   changedFiles,
   newAgent,
   nextVersion,
   readManifest,
   setField,
+  skillTest,
   strings,
 } from "../src/editor";
 
@@ -40,6 +42,17 @@ describe("agent editor", () => {
       agent: "yeni",
       tenant: "acme",
       type: "md",
+    });
+  });
+
+  it("writes the test of a new skill only when it is complete", () => {
+    const test = { tools: [], phrases: "özet\n", fires: "Özetle.", silent: "" };
+    expect(skillTest("ozet", test)).toBeNull();
+    const file = skillTest("ozet", { ...test, silent: "Kapat." })!["evals/skills/ozet.yaml"]!;
+    expect(parse(file)).toEqual({
+      phrases: ["özet"],
+      fires: [{ input: { text: "Özetle." } }],
+      silent: [{ input: { text: "Kapat." } }],
     });
   });
 });

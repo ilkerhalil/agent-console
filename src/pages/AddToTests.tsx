@@ -3,8 +3,11 @@ import { useState } from "react";
 import { addTestCase, getTestCaseDraft } from "../api/catalog";
 import type { TestCaseDraft } from "../api/catalog";
 import { visible } from "../approval";
+import { toCheck } from "../checks";
+import type { CheckRow } from "../checks";
 import { leaves, pathKey, rewrite, unchanged } from "../testcase";
 import { ErrorBox } from "../ui";
+import { CheckList } from "./CheckList";
 
 const MARKS = { must: "Özgün metin: değiştirin", same: "Değişmedi" };
 const PARTS = [
@@ -17,13 +20,19 @@ function DraftForm({ runId, draft }: { runId: string; draft: TestCaseDraft }) {
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [answer, setAnswer] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [rows, setRows] = useState<CheckRow[]>([{ kind: "any", value: "" }]);
+  const checks = rows.map(toCheck);
   const add = useMutation({
     mutationFn: () =>
-      addTestCase(runId, {
-        input: rewrite(draft.case.input as Record<string, unknown>, edits, ["input"]),
-        state: rewrite(draft.case.state as Record<string, unknown>, edits, ["state"]),
-        expected_answer: answer.trim(),
-      }),
+      addTestCase(
+        runId,
+        {
+          input: rewrite(draft.case.input as Record<string, unknown>, edits, ["input"]),
+          state: rewrite(draft.case.state as Record<string, unknown>, edits, ["state"]),
+          expected_answer: answer.trim(),
+        },
+        checks.filter((check) => check !== null),
+      ),
   });
   // Keyed by part and path: the two parts may use the same names.
   const fields = PARTS.map(([part, title]) => ({
@@ -35,7 +44,7 @@ function DraftForm({ runId, draft }: { runId: string; draft: TestCaseDraft }) {
     }),
   }));
   const left = fields.flatMap((f) => f.rows).filter((row) => row.mark === "must").length;
-  const ready = left === 0 && answer.trim() !== "" && confirmed;
+  const ready = left === 0 && answer.trim() !== "" && !checks.includes(null) && confirmed;
 
   if (add.data) {
     return (
@@ -44,8 +53,7 @@ function DraftForm({ runId, draft }: { runId: string; draft: TestCaseDraft }) {
         <a href={add.data.url} target="_blank" rel="noreferrer noopener">
           {add.data.url}
         </a>{" "}
-        · <a href={`#/degisiklik/${add.data.id}`}>CI sonucu</a>. Bu bir taslaktır: birleşmeden
-        önce cevabın nasıl denetleneceği eklenmelidir, o zamana kadar CI geçmez.
+        · <a href={`#/degisiklik/${add.data.id}`}>CI sonucu</a>
       </p>
     );
   }
@@ -60,7 +68,7 @@ function DraftForm({ runId, draft }: { runId: string; draft: TestCaseDraft }) {
     >
       <p className="warning">
         <strong>Bu metin Git'e yazılacak; gerçek müşteri bilgisi kalmamalı.</strong> Soruyu ve araç
-        verilerini uydurma değerlerle yeniden yazın.
+        verilerini uydurma değerlerle yeniden yazın; denetimlere de gerçek bilgi yazmayın.
       </p>
       {draft.notes.length > 0 && (
         <details>
@@ -100,6 +108,7 @@ function DraftForm({ runId, draft }: { runId: string; draft: TestCaseDraft }) {
           onChange={(e) => setAnswer(e.target.value)}
         />
       </label>
+      <CheckList rows={rows} onChange={setRows} />
       <label className="choice">
         <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
         Bu testte yalnız uydurma veri var; gerçek müşteri bilgisi yok.

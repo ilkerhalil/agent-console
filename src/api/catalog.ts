@@ -34,9 +34,13 @@ const testCasePath = (runId: string): string =>
 export const getTestCaseDraft = (runId: string): Promise<TestCaseDraft> =>
   request(testCasePath(runId));
 
-export const addTestCase = (runId: string, rewritten: TestCase): Promise<Change> =>
+export const addTestCase = (
+  runId: string,
+  rewritten: TestCase,
+  checks: Record<string, unknown>[],
+): Promise<Change> =>
   request(testCasePath(runId), {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ case: rewritten, invented_data: true }),
+    body: JSON.stringify({ case: rewritten, checks, invented_data: true }),
   });

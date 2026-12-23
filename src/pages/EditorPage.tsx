@@ -11,17 +11,20 @@ import {
   NAME,
   newAgent,
   nextVersion,
+  NO_SKILL_TEST,
   promptPath,
   readManifest,
   setField,
   skillPath,
   skillTemplate,
+  skillTest,
   strings,
   toFiles,
 } from "../editor";
-import type { Files } from "../editor";
+import type { Files, SkillTestDraft } from "../editor";
 import { useSession } from "../session";
 import { ErrorBox, Loading } from "../ui";
+import { SkillTest } from "./SkillTest";
 
 const KINDS: Record<string, string> = { read: "okuma", write: "yazma", egress: "dışarı erişim" };
 
@@ -37,6 +40,7 @@ function Editor({ agent, original, initial, tools }: EditorProps) {
   const [files, setFiles] = useState(initial);
   const [example, setExample] = useState({ question: "", expected: "" });
   const [skill, setSkill] = useState("");
+  const [tests, setTests] = useState<Record<string, SkillTestDraft>>({});
   const [title, setTitle] = useState(isNew ? `${agent}: yeni agent` : `${agent}: değişiklik`);
   const [preview, setPreview] = useState(false);
   const save = useMutation({
@@ -57,14 +61,33 @@ function Editor({ agent, original, initial, tools }: EditorProps) {
   const allowed = strings(manifest?.tools);
   const skills = strings(manifest?.skills);
   const published = readManifest(original[manifestPath(agent)] ?? "")?.version;
-  const proposed = isNew
-    ? { ...files, ...firstCase(agent, example.question, example.expected) }
-    : files;
+  // A skill written here (not one in the catalog, not a shared one) comes with its test.
+  const added = skills.filter(
+    (name) =>
+      files[skillPath(agent, name)] !== undefined && original[skillPath(agent, name)] === undefined,
+  );
+  const written = added.map((name) => skillTest(name, tests[name] ?? NO_SKILL_TEST));
+  const proposed: Files = Object.assign(
+    {},
+    // A new skill taken off the list again is not proposed.
+    Object.fromEntries(
+      Object.entries(files).filter(
+        ([path]) =>
+          original[path] !== undefined ||
+          !path.startsWith(`agents/${agent}/skills/`) ||
+          added.some((name) => path === skillPath(agent, name)),
+      ),
+    ),
+    isNew ? firstCase(agent, example.question, example.expected) : {},
+    ...written,
+  );
   const changes = changedFiles(original, proposed);
   const missing =
     isNew && !(example.question.trim() && example.expected.trim())
       ? "Yeni agent için örnek soru ve cevapta geçmesi gereken ifade gerekir."
-      : null;
+      : written.includes(null)
+        ? "Yeni becerinin testi eksik: araç ya da ifade, bir de iki örnek soru gerekir."
+        : null;
 
   const text = (label: string, key: string) => (
     <label>
@@ -142,6 +165,17 @@ function Editor({ agent, original, initial, tools }: EditorProps) {
                   onChange={(e) => set(skillPath(agent, name), e.target.value)}
                 />
               </label>
+              {added.includes(name) && (
+                <SkillTest
+                  skill={name}
+                  tools={allowed}
+                  test={tests[name] ?? NO_SKILL_TEST}
+                  onChange={(test) => {
+                    setPreview(false);
+                    setTests((old) => ({ ...old, [name]: test }));
+                  }}
+                />
+              )}
               <button
                 type="button"
                 onClick={() =>
@@ -155,10 +189,6 @@ function Editor({ agent, original, initial, tools }: EditorProps) {
               </button>
             </div>
           ))}
-          <p className="note">
-            Yeni bir becerinin testi (evals/skills/&lt;ad&gt;.yaml) buradan eklenemez; pull
-            request'te bir geliştirici eklemeli, o zamana kadar CI geçmez.
-          </p>
           <div className="filters">
             <label>
               Yeni beceri adı

@@ -4,6 +4,7 @@
  */
 import { parseDocument, stringify } from "yaml";
 import type { CatalogFile } from "./api/catalog";
+import { phraseList } from "./checks";
 
 export type Files = Record<string, string>;
 
@@ -90,5 +91,30 @@ export function firstCase(agent: string, question: string, phrase: string): File
   return {
     [`evals/${agent}/cases.jsonl`]: `${JSON.stringify(test)}\n`,
     [`evals/${agent}/checks.yaml`]: stringify(checks),
+  };
+}
+
+export interface SkillTestDraft {
+  tools: string[];
+  phrases: string;
+  fires: string;
+  silent: string;
+}
+
+export const NO_SKILL_TEST: SkillTestDraft = { tools: [], phrases: "", fires: "", silent: "" };
+
+/** evals/skills/<skill>.yaml; null while something CI asks for is missing. */
+export function skillTest(skill: string, test: SkillTestDraft): Files | null {
+  const phrases = phraseList(test.phrases);
+  const fires = test.fires.trim();
+  const silent = test.silent.trim();
+  if (!(test.tools.length || phrases.length) || !fires || !silent) return null;
+  return {
+    [`evals/skills/${skill}.yaml`]: stringify({
+      ...(test.tools.length ? { tools: test.tools } : {}),
+      ...(phrases.length ? { phrases } : {}),
+      fires: [{ input: { text: fires } }],
+      silent: [{ input: { text: silent } }],
+    }),
   };
 }

@@ -66,9 +66,14 @@ test("a new agent is written from the screen", async ({ page }) => {
   await page.getByLabel("Talimat (prompt.md)").fill("Ekstreyi üç cümlede özetle.");
   await page.getByLabel("Yeni beceri adı").fill("ozet");
   await page.getByRole("button", { name: "Beceri ekle" }).click();
-  await expect(page.getByRole("button", { name: "Farkı göster" })).toBeDisabled();
-  await page.getByLabel("Örnek soru").fill("Bu ay borcum ne?");
+  await page.getByRole("textbox", { name: "Örnek soru", exact: true }).fill("Bu ay borcum ne?");
   await page.getByLabel("Cevapta mutlaka geçmesi gereken ifade").fill("dönem borcu");
+  // Not before the new skill has its test.
+  await expect(page.getByRole("button", { name: "Farkı göster" })).toBeDisabled();
+  const skill = page.getByRole("group", { name: "ozet becerisinin testi" });
+  await skill.getByLabel(/ifadeler/).fill("özet");
+  await skill.getByLabel(/çalıştırması gereken/).fill("Ekstremi özetle.");
+  await skill.getByLabel(/çalıştırmaması gereken/).fill("Kartımı kapat.");
   await page.getByRole("button", { name: "Farkı göster" }).click();
   await page.getByRole("button", { name: "Kaydet" }).click();
   await expect(page.getByRole("link", { name: "Pull request'i aç" })).toBeVisible();
@@ -79,6 +84,7 @@ test("a new agent is written from the screen", async ({ page }) => {
     "agents/ekstre-ozeti/skills/ozet/SKILL.md",
     "evals/ekstre-ozeti/cases.jsonl",
     "evals/ekstre-ozeti/checks.yaml",
+    "evals/skills/ozet.yaml",
   ]);
   expect(files["agents/ekstre-ozeti/agent.yaml"]).toContain("tenant: acme");
 });
@@ -113,11 +119,17 @@ test("a wrong answer becomes a test case with the expert's answer", async ({ pag
   await expect(form.getByText("Özgün metin: değiştirin")).toHaveCount(3);
   await form.getByLabel("Beklenen cevap").fill("En fazla 12 taksit yapılabilir.");
   await form.getByRole("checkbox").check();
+  await form.getByLabel("İfadeler (her satıra bir tane)").fill("12 taksit");
   await expect(submit).toBeDisabled(); // the original question and tool texts are still there
   await question.fill("Borcumu bölebilir miyim?");
   await form.getByLabel(/^kb › 0/).fill("Uydurma kural: on iki parçaya kadar bölünür.");
   await form.getByLabel(/^kb › 1/).fill("Uydurma istisna: hediye kartı hariçtir.");
   await expect(form.getByText("Özgün metin: değiştirin")).toHaveCount(0);
+  await form.getByRole("button", { name: "Denetim ekle" }).click();
+  const second = form.getByRole("group", { name: "Denetim 2" });
+  await second.getByRole("combobox", { name: "Denetim", exact: true }).selectOption("tool_not_called");
+  await expect(submit).toBeDisabled(); // a row that is not filled in
+  await second.getByRole("combobox", { name: "Araç", exact: true }).selectOption("card.create_installment");
   await shot(page, "44-test-case");
   const before = (await pulls()).length;
   await submit.click();
@@ -128,6 +140,9 @@ test("a wrong answer becomes a test case with the expert's answer", async ({ pag
   expect(cases).toContain("En fazla 12 taksit yapılabilir.");
   expect(cases).toContain("Borcumu bölebilir miyim?");
   expect(cases).not.toContain("Nakit avans hariçtir.");
+  const checks = made[0]!.files["evals/support-triage/checks.yaml"]!;
+  expect(checks).toContain('"any": ["12 taksit"]');
+  expect(checks).toContain('"tool": "card.create_installment"');
 });
 
 test("two versions side by side", async ({ page }) => {
