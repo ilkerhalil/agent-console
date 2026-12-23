@@ -1,0 +1,22 @@
+flow: talep-cevap
+tenant: acme
+input:
+  type: object
+  additionalProperties: false
+  required: [text]
+  properties:
+    text: {type: string}
+steps:
+  - id: siniflandir
+    agent: support-triage
+    input:
+      metin: {from: input.text}
+    output:
+      type: object
+      required: [kategori]
+      properties:
+        kategori: {type: string}
+  - id: kontrol
+    person: Sınıflandırma doğru mu, cevap aransın mı?
+  - id: cevapla
+    agent: kb-search

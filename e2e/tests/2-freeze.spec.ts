@@ -119,4 +119,10 @@ test("the requester cannot approve, and a stale page shows the 409 in words", as
   );
   expect(self.status()).toBe(409);
   expect((await self.json()).error.code).toBe("self_approval");
+  // A second person reopens it: the later tests run a flow through kb-search.
+  const reopened = await two.request.post(
+    `/api/v1/agents/acme/kb-search:unfreeze?request_id=${number}`,
+    { headers: ORIGIN },
+  );
+  expect(reopened.ok()).toBe(true);
 });

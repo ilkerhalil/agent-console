@@ -121,34 +121,36 @@ function Steps({ events, state }: { events: RunEvent[]; state: StreamState }) {
       {steps.length === 0 ? (
         <Empty>Henüz adım yok.</Empty>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Zaman</th>
-              <th>Adım / araç</th>
-              <th>Geçit kararı / durum</th>
-              <th>Süre</th>
-              <th>Açıklama / neden</th>
-            </tr>
-          </thead>
-          <tbody>
-            {steps.map((step) => {
-              const refused = step.status !== null && !["ok", "finished"].includes(step.status);
-              return (
-                <tr key={step.key} className={refused ? "refused" : undefined}>
-                  <td>{formatTime(step.ts)}</td>
-                  <td>{step.name}</td>
-                  <td>{step.status === null ? "sürüyor" : stepStatusText(step.status)}</td>
-                  <td>{step.durationMs === null ? "—" : formatDuration(step.durationMs)}</td>
-                  <td>
-                    {step.summary ?? (refused ? "Neden bildirilmedi." : "")}
-                    {step.ref && <code> {step.ref}</code>}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="scroll" tabIndex={0} role="region" aria-label="Adım tablosu">
+          <table>
+            <thead>
+              <tr>
+                <th>Zaman</th>
+                <th>Adım / araç</th>
+                <th>Geçit kararı / durum</th>
+                <th>Süre</th>
+                <th>Açıklama / neden</th>
+              </tr>
+            </thead>
+            <tbody>
+              {steps.map((step) => {
+                const refused = step.status !== null && !["ok", "finished"].includes(step.status);
+                return (
+                  <tr key={step.key} className={refused ? "refused" : undefined}>
+                    <td>{formatTime(step.ts)}</td>
+                    <td>{step.name}</td>
+                    <td>{step.status === null ? "sürüyor" : stepStatusText(step.status)}</td>
+                    <td>{step.durationMs === null ? "—" : formatDuration(step.durationMs)}</td>
+                    <td>
+                      {step.summary ?? (refused ? "Neden bildirilmedi." : "")}
+                      {step.ref && <code> {step.ref}</code>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );
@@ -182,6 +184,11 @@ export function RunPage({ runId }: { runId: string }) {
       {run.data && (
         <>
           <Facts run={run.data} />
+          {run.data.status === "waiting_approval" && has("approver", "security") && (
+            <p className="summary">
+              Bu çalışma onay bekliyor: <a href="#/onaylar">Onay kutusunu aç</a>
+            </p>
+          )}
           {!isTerminal(run.data.status) && has("developer", "security") && (
             <button type="button" onClick={() => (cancel.reset(), setConfirming(true))}>
               Çalışmayı iptal et

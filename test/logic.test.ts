@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "../src/api/client";
 import type { Run } from "../src/api/client";
 import { parseAgent } from "../src/api/docket";
-import { countCut, errorText, filterRuns, runDuration, toSteps } from "../src/logic";
+import { countCut, errorText, runDuration, runsQuery, toSteps } from "../src/logic";
 
 const run = (id: string, fields: Partial<Run> = {}): Run =>
   ({
@@ -23,17 +23,15 @@ const run = (id: string, fields: Partial<Run> = {}): Run =>
   }) as Run;
 
 describe("runs", () => {
-  it("filters by version and by day, both ends included", () => {
-    const runs = [
-      run("old", { created_at: "2030-03-09T23:59:00" }),
-      run("day"),
-      run("v2", { version: "2.0.0" }),
-    ];
-    const ids = (f: object) =>
-      filterRuns(runs, { version: "", from: "", to: "", ...f }).map((r) => r.run_id);
-    expect(ids({ from: "2030-03-10", to: "2030-03-10" })).toEqual(["day", "v2"]);
-    expect(ids({ version: "2.0.0" })).toEqual(["v2"]);
-    expect(ids({})).toEqual(["old", "day", "v2"]);
+  it("asks for whole local days and leaves empty dates out", () => {
+    const filter = { agent: "a", status: "", version: "2.0.0", from: "2030-03-10", to: "" };
+    expect(runsQuery({ ...filter, to: "2030-03-10" })).toMatchObject({
+      agent: "a",
+      version: "2.0.0",
+      created_from: new Date(2030, 2, 10).toISOString(),
+      created_to: new Date(2030, 2, 11).toISOString(),
+    });
+    expect(runsQuery({ ...filter, from: "" }).created_from).toBeUndefined();
   });
 
   it("measures duration only for started runs", () => {

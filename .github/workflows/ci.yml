@@ -33,6 +33,11 @@ jobs:
           repository: ${{ github.repository_owner }}/platform-api
           path: platform-api
           token: ${{ secrets.PLATFORM_OPS_TOKEN || github.token }}
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/agent-catalog
+          path: agent-catalog
+          token: ${{ secrets.PLATFORM_OPS_TOKEN || github.token }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -51,6 +51,12 @@ export function AgentPage({ name }: { name: string }) {
             Sahip ekip: {detail.data.agent.owner_team} · Yayındaki sürüm:{" "}
             {detail.data.active.semver ?? "—"} ·{" "}
             <a href="#/calismalar">Çalışmalar listesi</a>
+            {has("developer") && (
+              <>
+                {" · "}
+                <a href={`#/duzenle/${encodeURIComponent(name)}`}>Düzenle</a>
+              </>
+            )}
           </p>
           <FreezeState freeze={detail.data.freeze} />
           {has("developer", "security") && (

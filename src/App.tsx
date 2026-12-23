@@ -1,8 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { ApiError, request } from "./api/client";
+import { ApprovalPage } from "./pages/ApprovalPage";
+import { ApprovalsPage } from "./pages/ApprovalsPage";
+import { ChangePage } from "./pages/ChangePage";
+import { EditorPage } from "./pages/EditorPage";
+import { VersionsPage } from "./pages/VersionsPage";
 import { AgentPage } from "./pages/AgentPage";
 import { AgentsPage } from "./pages/AgentsPage";
+import { FleetPage } from "./pages/FleetPage";
+import { FlowPage } from "./pages/FlowPage";
+import { ReviewPage } from "./pages/ReviewPage";
 import { RunPage } from "./pages/RunPage";
 import { RunsPage } from "./pages/RunsPage";
 import { SessionContext } from "./session";
@@ -14,6 +22,8 @@ const ROLE_LABELS: Record<string, string> = {
   developer: "geliştiren",
   approver: "onaylayan",
   security: "güvenlik",
+  expert: "uzman",
+  content_reader: "içerik okuyan",
 };
 
 function subscribe(changed: () => void) {
@@ -26,6 +36,18 @@ function Page({ hash }: { hash: string }) {
   if (section === "agentlar") {
     return id ? <AgentPage key={id} name={decodeURIComponent(id)} /> : <AgentsPage />;
   }
+  if (section === "onaylar") {
+    return id ? <ApprovalPage key={id} id={decodeURIComponent(id)} /> : <ApprovalsPage />;
+  }
+  if (section === "akislar" && id) return <FlowPage key={id} id={decodeURIComponent(id)} />;
+  if (section === "inceleme") return <ReviewPage />;
+  if (section === "filo") {
+    return id ? <VersionsPage key={id} agent={decodeURIComponent(id)} /> : <FleetPage />;
+  }
+  if (section === "duzenle") {
+    return <EditorPage key={id ?? ""} agent={id ? decodeURIComponent(id) : null} />;
+  }
+  if (section === "degisiklik" && id) return <ChangePage key={id} id={decodeURIComponent(id)} />;
   return id ? <RunPage key={id} runId={decodeURIComponent(id)} /> : <RunsPage />;
 }
 
@@ -62,18 +84,25 @@ export function App() {
     );
   }
   const { user } = session.data;
-  const agents = hash.startsWith("#/agentlar");
+  const page = hash.split("/")[1] || "calismalar";
+  // A flow is opened from the approval inbox.
+  const section = page === "akislar" ? "onaylar" : page;
+  const link = (name: string, label: string) => (
+    <a href={`#/${name}`} aria-current={section === name ? "page" : undefined}>
+      {label}
+    </a>
+  );
   return (
     <SessionContext value={session.data}>
       <header>
         <strong>Agent Konsolu</strong>
         <nav aria-label="Ana menü">
-          <a href="#/calismalar" aria-current={agents ? undefined : "page"}>
-            Çalışmalar
-          </a>
-          <a href="#/agentlar" aria-current={agents ? "page" : undefined}>
-            Agent'lar
-          </a>
+          {link("calismalar", "Çalışmalar")}
+          {link("agentlar", "Agent'lar")}
+          {link("inceleme", "İnceleme")}
+          {link("filo", "Filo")}
+          {user.roles.some((r) => r === "approver" || r === "security") &&
+            link("onaylar", "Onaylar")}
         </nav>
         <span className="who">
           {user.sub} · {user.tenant} ·{" "}

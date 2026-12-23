@@ -14,10 +14,10 @@ interface Agent {
 
 export const HOSTILE = '<img src=x onerror="window.__pwned=1"><script>window.__pwned=2</script>';
 
-const agent = (name: string, purpose: string): Agent => ({
+const agent = (name: string, purpose: string, team = "platform-team"): Agent => ({
   name,
   purpose,
-  owner_team: "platform-team",
+  owner_team: team,
   freeze: { frozen: false, reason: null, since: null, by: null },
   request: null,
 });
@@ -27,7 +27,7 @@ export async function startDocket(port: number) {
     [
       agent("support-triage", "Destek taleplerini sınıflandırır"),
       agent("kb-search", "Bilgi tabanında arar"),
-      agent("hostile-agent", HOSTILE),
+      agent("hostile-agent", HOSTILE, "destek-ekibi"),
     ].map((a) => [a.name, a]),
   );
   let requests = 0;
@@ -51,10 +51,17 @@ export async function startDocket(port: number) {
       }));
       return json(res, 200, { agents: rows, total: rows.length });
     }
-    const match = /^\/v1\/agents\/([^/]+)\/([^/:]+)(?:\/(resolve)|:([a-z-]+))?$/.exec(url.pathname);
+    const match = /^\/v1\/agents\/([^/]+)\/([^/:]+)(?:\/(resolve|versions)|:([a-z-]+))?$/.exec(url.pathname);
     const found = match && agents.get(match[2]!);
     if (!match || !found) return refuse(404, "agent_not_found", "not registered");
     const [, tenant, name, resolve, action] = match;
+    if (resolve === "versions") {
+      const versions = [
+        { semver: "1.2.0", success_rate: 0.92 },
+        { semver: "1.1.0", success_rate: 0.8 },
+      ];
+      return json(res, 200, { versions });
+    }
     if (resolve) {
       if (found.freeze.frozen) return refuse(423, "agent_frozen", `${name} is frozen`);
       const manifest = {
@@ -73,7 +80,13 @@ export async function startDocket(port: number) {
           retired_at: null,
           created_at: "2026-11-01T09:00:00+00:00",
         },
-        active: { semver: "1.2.0", tools: [], data_scopes: [], criticality: "standard" },
+        active: {
+          semver: "1.2.0",
+          tools: [],
+          data_scopes: [],
+          criticality: "standard",
+          success_rate: 0.92,
+        },
         counts: { versions: 1, active_versions: 1, deployments: 1, retired_versions: 0 },
         freeze: { ...found.freeze, scope: found.freeze.frozen ? "agent" : null },
       });

@@ -46,16 +46,20 @@ export async function api(user: string, path: string, init: RequestInit = {}): P
   return fetch(API + path, { ...init, headers });
 }
 
-export function invoke(agent: string, input: object = {}): Promise<Response> {
-  return api("deniz.gelistiren", `/v1/agents/acme/${agent}/runs`, {
+export function invoke(
+  agent: string,
+  input: object = {},
+  user = "deniz.gelistiren",
+): Promise<Response> {
+  return api(user, `/v1/agents/acme/${agent}/runs`, {
     method: "POST",
     headers: { "content-type": "application/json", "idempotency-key": randomUUID() },
     body: JSON.stringify({ input }),
   });
 }
 
-export async function startRun(agent: string, input: object = {}): Promise<string> {
-  const answer = await invoke(agent, input);
+export async function startRun(agent: string, input: object = {}, user?: string): Promise<string> {
+  const answer = await invoke(agent, input, user);
   expect(answer.status).toBe(202);
   return ((await answer.json()) as { run_id: string }).run_id;
 }
@@ -71,7 +75,7 @@ export async function boxOf(runId: string) {
     })
     .not.toBe("");
   const post = (path: string, body: object) =>
-    fetch(`${API}/v1/runs/${runId}/${path}`, {
+    fetch(`${API}/v1/runs/${runId}${path.startsWith(":") ? "" : "/"}${path}`, {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
       body: JSON.stringify(body),
@@ -80,6 +84,7 @@ export async function boxOf(runId: string) {
     event: (type: string, data: object) =>
       post("events", { events: [{ type, ts: new Date().toISOString(), data }] }),
     result: (body: object) => post("result", body),
+    suspend: (approvals: object[]) => post(":suspend", { approvals }),
   };
 }
 

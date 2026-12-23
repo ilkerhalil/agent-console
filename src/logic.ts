@@ -2,6 +2,7 @@ import type { RunEvent } from "../../platform-ops/contracts/typescript";
 import type { ApiError, Run } from "./api/client";
 
 export const RUN_LIMIT = 200;
+export const PAGE_SIZE = 50;
 
 export function formatTime(iso: string | null | undefined): string {
   return iso ? new Date(iso).toLocaleString("tr-TR") : "—";
@@ -21,19 +22,22 @@ export function runDuration(run: Run, now = Date.now()): string {
 }
 
 export interface RunFilter {
+  agent: string;
+  status: string;
   version: string;
   from: string;
   to: string;
 }
 
-/** platform-api filters by agent and status only; these apply to the runs already fetched. */
-export function filterRuns(runs: Run[], { version, from, to }: RunFilter): Run[] {
-  const start = from ? new Date(`${from}T00:00:00`).getTime() : -Infinity;
-  const end = to ? new Date(`${to}T23:59:59.999`).getTime() : Infinity;
-  return runs.filter((run) => {
-    const created = Date.parse(run.created_at);
-    return (!version || run.version === version) && created >= start && created <= end;
-  });
+/** The dates are whole local days; platform-api takes [created_from, created_to). */
+export function runsQuery({ from, to, ...rest }: RunFilter) {
+  const midnight = (day: string, after = 0): string | undefined => {
+    if (!day) return undefined;
+    const date = new Date(`${day}T00:00:00`);
+    date.setDate(date.getDate() + after);
+    return date.toISOString();
+  };
+  return { ...rest, created_from: midnight(from), created_to: midnight(to, 1), limit: PAGE_SIZE };
 }
 
 /** Runs frozen now that were not frozen before the button was pressed. */
@@ -119,6 +123,19 @@ const BY_CODE: Record<string, string> = {
   docket_unavailable: "docket'e ulaşılamıyor, durum bilinmiyor. İşlem reddedildi.",
   database_unavailable: "Veritabanına ulaşılamıyor, durum bilinmiyor.",
   api_unavailable: "platform-api'ye ulaşılamıyor.",
+  content_store_unavailable: "İçerik deposuna ulaşılamıyor.",
+  original_text: "Soru ya da araç verisi hâlâ çalışmadaki özgün metni taşıyor.",
+  not_confirmed: "Uydurma veri onayı gerekir.",
+  expected_answer_required: "Beklenen cevabı yazın.",
+  case_exists: "Bu çalışma zaten test durumu olarak eklenmiş.",
+  no_test_case: "Bu çalışmadan test durumu çıkarılamıyor.",
+  path_not_allowed: "Bu dosya konsoldan değiştirilemez.",
+  invalid_agent_yaml: "agent.yaml geçersiz: agent adı ve kiracı doğru olmalı.",
+  agent_yaml_required: "Yeni agent için agent.yaml gerekir.",
+  file_too_large: "Dosya çok büyük.",
+  idempotency_conflict: "Aynı istek farklı içerikle daha önce gönderilmiş.",
+  catalog_unavailable: "Katalog deposuna ulaşılamıyor.",
+  catalog_not_configured: "Katalog deposu ayarlanmamış.",
   console_unavailable: "Konsol sunucusuna ulaşılamıyor.",
   identity_provider_unavailable: "Kurum giriş servisine ulaşılamıyor.",
   session_expired: "Oturum bitti. Yeniden giriş yapın.",

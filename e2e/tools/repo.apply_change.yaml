@@ -1,0 +1,13 @@
+# Test definition: arguments with before and after values or a diff.
+name: repo.apply_change
+description: test aracı
+kind: write
+acts_as: service
+data_class: internal
+required_scopes: [e2e:write]
+untrusted_output: false
+reversible: true
+response_fields: [status]
+summary_template: "{path} dosyasını değiştir"
+input_schema:
+  type: object

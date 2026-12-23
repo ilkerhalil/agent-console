@@ -14,6 +14,9 @@ export const USERS: FakeUser[] = [
   { sub: "deniz.gelistiren", tenant: "acme", roles: ["developer"] },
   { sub: "ece.guvenlik", tenant: "acme", roles: ["security"] },
   { sub: "firat.guvenlik", tenant: "acme", roles: ["security"] },
+  { sub: "gul.onaylayan", tenant: "acme", roles: ["approver"] },
+  { sub: "hakan.uzman", tenant: "acme", roles: ["approver", "expert", "content_reader"] },
+  { sub: "svc.policy", tenant: "acme", roles: ["service"] },
 ];
 
 export interface FakeOidc {

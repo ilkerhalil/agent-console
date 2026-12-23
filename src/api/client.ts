@@ -41,7 +41,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   return (await response.json()) as T;
 }
 
-function query(params: Record<string, string | number | null | undefined>): string {
+export function query(params: Record<string, string | number | null | undefined>): string {
   const text = new URLSearchParams(
     Object.entries(params).flatMap(([key, value]) => (value ? [[key, String(value)]] : [])),
   ).toString();

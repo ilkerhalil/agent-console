@@ -33,7 +33,7 @@ mkdir -p "$TMP" "$RESULTS"
 rm -f "$TMP/restart-api"
 docker build -q --build-context contracts=../platform-ops/contracts -t agent-console . >/dev/null
 docker build -q --build-context contracts=../platform-ops/contracts \
-  -t agent-console-e2e-platform-api ../platform-api >/dev/null
+  --build-context catalog=../agent-catalog -t agent-console-e2e-platform-api ../platform-api >/dev/null
 
 docker network create $NET >/dev/null
 docker run --rm "${HOST[@]}" postgres:16-alpine psql -q "postgresql://$PG/postgres" \
@@ -41,6 +41,8 @@ docker run --rm "${HOST[@]}" postgres:16-alpine psql -q "postgresql://$PG/postgr
 
 openssl ecparam -name prime256v1 -genkey -noout -out "$TMP/run-token.pem"
 chmod 644 "$TMP/run-token.pem" # a throwaway key, read by uid 10001
+DATA_KEY=$(openssl rand -base64 32 | tr '+/' '-_')
+echo e2e-only >"$TMP/catalog-token" && chmod 644 "$TMP/catalog-token"
 
 run() { # name memory [docker args...]
   local name=$1 memory=$2
@@ -60,7 +62,15 @@ API_ENV=(
   -e PLATFORM_DOCKET_URL=http://fakes:9001 -e PLATFORM_RUNTIME_URL=http://fakes:9002
   -e PLATFORM_RUNTIME_TOKEN=e2e-only -e PLATFORM_HEARTBEAT_TIMEOUT_SECONDS=600
   -e PLATFORM_POLL_SECONDS=1
-  -v "$TMP/run-token.pem:/run/key.pem:ro"
+  -e PLATFORM_MAX_RUNNING_PER_TEAM=100 # the tests leave runs running
+  -e PLATFORM_WORKER_CONCURRENCY=200   # and each of them holds a worker slot
+  -e PLATFORM_CONTENT_STORE_URL=http://fakes:9004 -e PLATFORM_GITHUB_API_URL=http://fakes:9004
+  -e PLATFORM_CATALOG_REPO=acme/agent-catalog -e PLATFORM_CATALOG_TOKEN_FILE=/run/catalog-token
+  -e PLATFORM_LITELLM_URL=http://fakes:9004 -e PLATFORM_LITELLM_API_KEY=e2e-only
+  -e PLATFORM_FLOWS_DIR=/run/flows
+  -v "$TMP/catalog-token:/run/catalog-token:ro" -v "$PWD/e2e/flows:/run/flows:ro"
+  -e PLATFORM_TOOLS_DIR=/run/tools -e PLATFORM_DATA_KEY="$DATA_KEY"
+  -v "$TMP/run-token.pem:/run/key.pem:ro" -v "$PWD/e2e/tools:/run/tools:ro"
 )
 docker run --rm --network $NET --memory 384m "${HOST[@]}" "${API_ENV[@]}" \
   agent-console-e2e-platform-api alembic upgrade head
